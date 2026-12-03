@@ -45,7 +45,14 @@ PRICES = {
     "gpt-6-astra": {"input": 11.0, "output": 55.0, "cache_read": 1.10, "cache_write": 13.75},
     "claude-sonnet-4-5-20250929-v1:0": {"input": 3.30, "output": 16.5, "cache_read": 0.33, "cache_write": 4.125},
     "claude-fable-5-2": {"input": 8.80, "output": 44.0, "cache_read": 0.22, "cache_write": 11.0},  # Price List API, 2026-11-10
+    "ergo-1.0": {"input": 1.10, "output": 3.30, "cache_read": 0.033, "cache_write": 1.375},  # Price List API, 2026-12-02
 }
+
+
+def model_key(model_id: str) -> str:
+    """Short name of a Bedrock model (run folders, prices): the part after the last dot, except for model ids whose
+    version holds a dot (us.amazon.ergo-1.0)."""
+    return "ergo-1.0" if model_id.endswith("amazon.ergo-1.0") else model_id.split(".")[-1]
 
 
 # Bedrock region per model (default us-east-1); some models are only served elsewhere.
@@ -63,6 +70,7 @@ def bedrock_region(model_id: str) -> str:
 CACHE_DELIMITER = "[end of tool results]"
 CACHE_POSITIONS = {"anthropic.": {"tools", "system", "message"}, "openai.gpt-6": {"system", "message_after_text"},
                    "moonshotai.kimi-k3": {"system", "message"}}
+# Amazon Ergo 1.0 caches a repeated prefix by itself and reports it in the usage; it rejects a cachePoint in the tool list.
 
 
 def cache_positions(model_id: str) -> set:
@@ -72,7 +80,7 @@ def cache_positions(model_id: str) -> set:
 def price_for(model_id: str) -> dict:
     if model_id.startswith("selfhost:"):
         return {"input": 0.0, "output": 0.0, "cache_read": 0.0, "cache_write": 0.0}  # GPU-hours accounted separately
-    key = model_id.split(".")[-1]
+    key = model_key(model_id)
     if key not in PRICES:
         raise ValueError(f"no price for {model_id}; add it to PRICES before running (spend tracking needs it)")
     return PRICES[key]
@@ -106,6 +114,8 @@ def effort_fields(model_id: str, effort: str | None) -> dict:
         return {"output_config": {"effort": effort}}
     if "gpt-6" in model_id:
         return {"reasoning": {"effort": effort}}  # Bedrock rejects the flat "reasoning_effort" for GPT-6
+    if "amazon.ergo-1" in model_id:
+        return {"reasoning": {"effort": effort}}  # infra/probe_ergo.py: the only field that rejects an invalid value
     raise ValueError(f"no verified effort setting for {model_id}")
 
 
@@ -194,7 +204,7 @@ def run_episode(model_id: str, condition: str, task_id: str, seed: int, out_dir:
                 max_input_tokens: int = MAX_TOTAL_INPUT_TOKENS) -> dict:
     """model_id: a Bedrock model/profile ID, or "selfhost:<served-name>" with base_url of an
     OpenAI-compatible server (e.g. SGLang on the GPU node)."""
-    short = model_id.split(":", 1)[1].split("/")[-1] if model_id.startswith("selfhost:") else model_id.split(".")[-1]
+    short = model_id.split(":", 1)[1].split("/")[-1] if model_id.startswith("selfhost:") else model_key(model_id)
     run_id = (f"{task_id}__{short}__{condition}{'' if form == 'structured' else '-open'}"
               f"{'' if effort is None else '-' + effort}__s{seed}")
     run_dir = out_dir / run_id
