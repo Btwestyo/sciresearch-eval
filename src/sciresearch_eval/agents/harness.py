@@ -46,13 +46,17 @@ PRICES = {
     "claude-sonnet-4-5-20250929-v1:0": {"input": 3.30, "output": 16.5, "cache_read": 0.33, "cache_write": 4.125},
     "claude-fable-5-2": {"input": 8.80, "output": 44.0, "cache_read": 0.22, "cache_write": 11.0},  # Price List API, 2026-11-10
     "ergo-1.0": {"input": 1.10, "output": 3.30, "cache_read": 0.033, "cache_write": 1.375},  # Price List API, 2026-12-02
+    "gpt-6.2-astra": {"input": 8.80, "output": 44.0, "cache_read": 0.44, "cache_write": 11.0},  # Price List API, 2026-12-07
 }
 
 
 def model_key(model_id: str) -> str:
     """Short name of a Bedrock model (run folders, prices): the part after the last dot, except for model ids whose
-    version holds a dot (us.amazon.ergo-1.0)."""
-    return "ergo-1.0" if model_id.endswith("amazon.ergo-1.0") else model_id.split(".")[-1]
+    version holds a dot (us.amazon.ergo-1.0, us.openai.gpt-6.2-astra)."""
+    for key in ("ergo-1.0", "gpt-6.2-astra"):
+        if model_id.endswith("." + key):
+            return key
+    return model_id.split(".")[-1]
 
 
 # Bedrock region per model (default us-east-1); some models are only served elsewhere.
