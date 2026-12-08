@@ -238,7 +238,8 @@ class ThermalEnv:
 
     def analyze(self, op: str, fit_id: str | None = None, data_ids: list[str] | None = None) -> dict:
         """Fixed analyses. ops:
-        - residual_runs_test (fit_id): Wald-Wolfowitz runs test z-score per sensor (|z| > 2: structure);
+        - residual_runs_test (fit_id): per sensor, the Wald-Wolfowitz runs test z-score about zero (|z| > 2:
+          structure; residuals all on one side give -sqrt(n)) and the mean residual in sigma;
         - window_refit (fit_id): refit on the first and second halves of each dataset's time window;
         - amplitude_scaling (data_ids: two datasets, same design except q0): ratio of rises vs ratio of q0."""
         if op == "residual_runs_test":

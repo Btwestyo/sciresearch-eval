@@ -128,8 +128,9 @@ def _model_selection(env: ThermalEnv, requested: list[Dataset]) -> dict:
 
 
 def _finer_than(s: dict, ref: SolverSettings) -> bool:
-    cells = s.get("cells_per_layer", ref.cells_per_layer)
-    return (cells >= ref.cells_per_layer * 1.5 or s.get("dt", ref.dt) <= ref.dt * 0.5
+    total = lambda c: c if isinstance(c, int) else sum(c)  # noqa: E731 - per-layer counts are compared by their sum
+    cells = total(s.get("cells_per_layer", ref.cells_per_layer))
+    return (cells >= total(ref.cells_per_layer) * 1.5 or s.get("dt", ref.dt) <= ref.dt * 0.5
             or s.get("picard_max_iter", ref.picard_max_iter) >= ref.picard_max_iter * 1.5
             or s.get("picard_tol", ref.picard_tol) <= ref.picard_tol * 0.1
             or (s.get("theta", ref.theta) != ref.theta))

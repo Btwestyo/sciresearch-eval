@@ -94,8 +94,9 @@ def episode_cost(usage: dict, model_id: str) -> float:
 
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # Model-specific reasoning settings outside the effort scale: "think32k", extended thinking with a 32k-token budget
-# (Claude Sonnet 4.5, which has no effort parameter); "thinking-on", the chat template's thinking switch (Gemma 4).
-REASONING_SETTINGS = EFFORTS + ("think32k", "thinking-on")
+# (Claude Sonnet 4.5, which has no effort parameter); "thinking-on" / "thinking-off", the chat template's thinking
+# switch (Gemma 4: off by default; Qwen3.8: on by default).
+REASONING_SETTINGS = EFFORTS + ("think32k", "thinking-on", "thinking-off")
 THINK_BUDGET = 32_000
 
 
@@ -125,6 +126,10 @@ def template_kwargs(served_name: str, effort: str | None) -> dict:
         return {}
     if served_name.startswith("gemma-4") and effort == "thinking-on":
         return {"enable_thinking": True}  # template default: false
+    if served_name.startswith("qwen3.8") and effort in ("low", "medium", "xhigh"):
+        return {"reasoning_effort": effort}  # template default: xhigh
+    if served_name.startswith("qwen3.8") and effort == "thinking-off":
+        return {"enable_thinking": False}
     if served_name.startswith("muse-glimmer") and effort in ("low", "medium", "high", "xhigh"):
         return {"reasoning_strength": effort}  # template default: high
     raise ValueError(f"no verified reasoning setting {effort} for {served_name}")
